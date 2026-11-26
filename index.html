@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meu CRM | Carteira imobiliária</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<div id="login" class="login-wrap">
+  <section class="login-card">
+    <div class="brand-mark">MC</div><h1>Meu CRM</h1><p>Seu acompanhamento comercial em um só lugar.</p>
+    <label>E-mail<input id="email" type="email" placeholder="voce@email.com"></label>
+    <label>Senha<input id="password" type="password" placeholder="Sua senha"></label>
+    <div class="actions"><button id="signIn">Entrar</button><button class="secondary" id="signUp">Criar minha conta</button></div>
+    <small id="authMsg">Configure o Supabase seguindo o README antes de entrar.</small>
+  </section>
+</div>
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">MC</div><div><b>Meu CRM</b><small>Carteira imobiliária</small></div></div>
+    <nav>
+      <button class="nav active" data-page="dashboard">▦ <span>Visão geral</span></button>
+      <button class="nav" data-page="today">◷ <span>Quem chamar hoje</span></button>
+      <button class="nav" data-page="leads">♙ <span>Minha carteira</span></button>
+      <button class="nav" data-page="agenda">▣ <span>Agenda</span></button>
+    </nav>
+    <div class="side-bottom"><small id="userEmail"></small><button class="secondary full" id="signOut">Sair</button></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><small>CRM PESSOAL</small><h1 id="pageTitle">Visão geral</h1></div><div class="top-actions"><label class="import-btn">Importar Excel<input id="importFile" type="file" accept=".xlsx,.xls,.csv" hidden></label><button id="newLead">+ Novo lead</button></div></header>
+    <section id="dashboard" class="page">
+      <div class="welcome"><div><small>SEU RESUMO COMERCIAL</small><h2>Organize seus próximos contatos.</h2><p>Veja quem precisa de atenção e mantenha sua carteira em movimento.</p></div><div class="today-date" id="todayDate"></div></div>
+      <div class="stats">
+        <article><small>Total de leads</small><strong id="totalLeads">0</strong></article>
+        <article><small>Contatos para hoje</small><strong id="dueToday">0</strong></article>
+        <article><small>Retornos atrasados</small><strong id="overdue">0</strong></article>
+        <article><small>Sem próximo contato</small><strong id="noNext">0</strong></article>
+      </div>
+      <div class="panel"><div class="panel-head"><div><h3>Próximos contatos</h3><p>Retornos pendentes mais próximos</p></div><button class="secondary" data-goto="today">Ver lista</button></div><div id="dashboardTasks" class="task-list"></div></div>
+    </section>
+    <section id="today" class="page hidden"><div class="panel"><div class="panel-head"><div><h3>Quem preciso chamar?</h3><p>Retornos atrasados e programados para hoje</p></div></div><div id="todayTasks" class="task-list"></div></div></section>
+    <section id="leads" class="page hidden"><div class="panel"><div class="panel-head"><div><h3>Minha carteira</h3><p>Pesquise e acompanhe seus clientes</p></div><input id="search" class="search" placeholder="Buscar nome, telefone ou empreendimento..."></div><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Telefone</th><th>Empreendimento</th><th>Etapa</th><th>Próximo contato</th><th>Ações</th></tr></thead><tbody id="leadRows"></tbody></table></div></div></section>
+    <section id="agenda" class="page hidden"><div class="panel"><div class="panel-head"><div><h3>Agenda de retornos</h3><p>Suas tarefas pendentes e concluídas</p></div></div><div id="agendaTasks" class="task-list"></div></div></section>
+  </main>
+</div>
+<div id="leadModal" class="modal hidden"><form id="leadForm" class="modal-card"><div class="panel-head"><div><h2 id="modalTitle">Novo lead</h2><p>Preencha os dados principais do cliente.</p></div><button type="button" class="icon-btn" id="closeModal">×</button></div><input type="hidden" id="leadId">
+<div class="form-grid">
+<label>Nome completo *<input id="leadName" required></label><label>Telefone com DDD *<input id="leadPhone" required placeholder="12999999999"></label>
+<label>E-mail<input id="leadEmail" type="email"></label><label>Origem<select id="leadSource"><option value="">Selecione</option><option>Instagram</option><option>Facebook</option><option>Indicação</option><option>Site</option><option>WhatsApp</option><option>Prospecção</option><option>Outro</option></select></label>
+<label>Empreendimento de interesse<input id="leadProject"></label><label>Renda mensal (R$)<input id="leadIncome" type="number" min="0" step="0.01"></label>
+<label>Etapa<select id="leadStage"><option>Novo</option><option>Primeiro contato</option><option>Em atendimento</option><option>Qualificado</option><option>Análise de crédito</option><option>Visita</option><option>Proposta</option><option>Venda realizada</option><option>Perdido</option></select></label>
+<label>Prioridade<select id="leadPriority"><option>Média</option><option>Alta</option><option>Baixa</option></select></label>
+<label>Próximo contato<input id="nextDate" type="date"></label><label>Horário<input id="nextTime" type="time"></label>
+<label class="wide">Observações<textarea id="leadNotes" rows="3"></textarea></label>
+</div><div class="actions end"><button type="button" class="secondary" id="cancelLead">Cancelar</button><button type="submit">Salvar lead</button></div></form></div>
+<div id="taskModal" class="modal hidden"><form id="taskForm" class="modal-card small-modal"><div class="panel-head"><div><h2>Registrar contato e retorno</h2><p id="taskLeadName"></p></div><button type="button" class="icon-btn" id="closeTask">×</button></div><input type="hidden" id="taskLeadId"><label>Resumo do contato<textarea id="taskSummary" rows="3" placeholder="O que foi conversado?"></textarea></label><label>Próximo retorno<input id="taskDate" type="date"></label><label>Horário<input id="taskTime" type="time"></label><div class="actions end"><button type="button" class="secondary" id="cancelTask">Cancelar</button><button type="submit">Salvar atendimento</button></div></form></div>
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body></html>
