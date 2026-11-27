@@ -24,6 +24,7 @@
       <button class="nav active" data-page="dashboard">▦ <span>Visão geral</span></button>
       <button class="nav" data-page="today">◷ <span>Quem chamar hoje</span></button>
       <button class="nav" data-page="leads">♙ <span>Minha carteira</span></button>
+      <button class="nav" data-page="funnel">▽ <span>Funil de vendas</span></button>
       <button class="nav" data-page="agenda">▣ <span>Agenda</span></button>
     </nav>
     <div class="side-bottom"><small id="userEmail"></small><button class="secondary full" id="signOut">Sair</button></div>
@@ -40,9 +41,59 @@
       </div>
       <div class="panel"><div class="panel-head"><div><h3>Próximos contatos</h3><p>Retornos pendentes mais próximos</p></div><button class="secondary" data-goto="today">Ver lista</button></div><div id="dashboardTasks" class="task-list"></div></div>
     </section>
-    <section id="today" class="page hidden"><div class="panel"><div class="panel-head"><div><h3>Quem preciso chamar?</h3><p>Retornos atrasados e programados para hoje</p></div></div><div id="todayTasks" class="task-list"></div></div></section>
-    <section id="leads" class="page hidden"><div class="panel"><div class="panel-head"><div><h3>Minha carteira</h3><p>Pesquise e acompanhe seus clientes</p></div><input id="search" class="search" placeholder="Buscar nome, telefone ou empreendimento..."></div><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Telefone</th><th>Empreendimento</th><th>Etapa</th><th>Próximo contato</th><th>Ações</th></tr></thead><tbody id="leadRows"></tbody></table></div></div></section>
+   <section id="today" class="page hidden">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>Quem preciso chamar?</h3>
+        <p id="todayLeadCount">Carregando leads...</p>
+      </div>
+      <button id="nextTodayLeads" class="secondary" type="button">
+        Gerar próximos 30
+      </button>
+    </div>
+
+    <div id="todayLeads" class="task-list"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>Retornos programados</h3>
+        <p>Retornos atrasados e programados para hoje</p>
+      </div>
+    </div>
+    <div id="todayTasks" class="task-list"></div>
+  </div>
+</section>    <section id="leads" class="page hidden"><div class="panel"><div class="panel-head"><div><h3>Minha carteira</h3><p>Pesquise e acompanhe seus clientes</p></div><input id="search" class="search" placeholder="Buscar nome, telefone ou empreendimento..."></div><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Telefone</th><th>Empreendimento</th><th>Etapa</th><th>Próximo contato</th><th>Ações</th></tr></thead><tbody id="leadRows"></tbody></table></div></div></section>
     <section id="agenda" class="page hidden"><div class="panel"><div class="panel-head"><div><h3>Agenda de retornos</h3><p>Suas tarefas pendentes e concluídas</p></div></div><div id="agendaTasks" class="task-list"></div></div></section>
+ <section id="funnel" class="page hidden">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>Funil de vendas</h3>
+        <p>Acompanhe seus leads em cada etapa da negociação.</p>
+      </div>
+    </div>
+
+    <div class="funnel-summary">
+      <div>
+        <small>Total de leads</small>
+        <strong id="funnelTotal">0</strong>
+      </div>
+      <div>
+        <small>Vendas realizadas</small>
+        <strong id="funnelSales">0</strong>
+      </div>
+      <div>
+        <small>Taxa de vendas</small>
+        <strong id="funnelRate">0%</strong>
+      </div>
+    </div>
+
+    <div id="funnelStages" class="funnel-stages"></div>
+  </div>
+</section>
   </main>
 </div>
 <div id="leadModal" class="modal hidden"><form id="leadForm" class="modal-card"><div class="panel-head"><div><h2 id="modalTitle">Novo lead</h2><p>Preencha os dados principais do cliente.</p></div><button type="button" class="icon-btn" id="closeModal">×</button></div><input type="hidden" id="leadId">
