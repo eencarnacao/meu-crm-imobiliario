@@ -4,6 +4,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZSOiaZLjux_JmK5FWOFesw_qzWDWn-C";
 const configured = SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.startsWith("sb_publishable_");
 const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 let leads = [], tasks = [], currentPage = "dashboard";
+let todayBatch = 0;
 const $ = id => document.getElementById(id);
 const today = () => new Date().toLocaleDateString("en-CA");
 const fmt = d => d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
@@ -11,9 +12,35 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 function toast(msg) { $("toast").textContent = msg; $("toast").classList.remove("hidden"); setTimeout(() => $("toast").classList.add("hidden"), 3000) }
 function phoneDigits(p) { return String(p || "").replace(/\D/g, "").replace(/^0+/, "") }
 function wa(p) { let n = phoneDigits(p); if (n && !n.startsWith("55")) n = "55" + n; return n ? "https://wa.me/" + n : "#" }
-function showPage(page) { currentPage = page; document.querySelectorAll(".page").forEach(x => x.classList.add("hidden")); $(page).classList.remove("hidden"); document.querySelectorAll(".nav").forEach(x => x.classList.toggle("active", x.dataset.page === page)); $("pageTitle").textContent = ({ dashboard: "Visão geral", today: "Quem chamar hoje", leads: "Minha carteira", agenda: "Agenda" })[page] }
-document.querySelectorAll(".nav").forEach(b => b.onclick = () => showPage(b.dataset.page));
-document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => showPage(b.dataset.goto));
+function showPage(page) {
+  currentPage = page;
+
+  document.querySelectorAll(".page").forEach(x => {
+    x.classList.add("hidden");
+  });
+
+  $(page).classList.remove("hidden");
+
+  document.querySelectorAll(".nav").forEach(x => {
+    x.classList.toggle("active", x.dataset.page === page);
+  });
+
+  $("pageTitle").textContent = ({
+    dashboard: "Visão geral",
+    today: "Quem chamar hoje",
+    leads: "Minha carteira",
+    funnel: "Funil de vendas",
+    agenda: "Agenda"
+  })[page];
+}
+
+document.querySelectorAll(".nav").forEach(b => {
+  b.onclick = () => showPage(b.dataset.page);
+});
+
+document.querySelectorAll("[data-goto]").forEach(b => {
+  b.onclick = () => showPage(b.dataset.goto);
+});
 
 
 function leadById(id) {
@@ -65,8 +92,93 @@ function renderLeads() {
     </tr>
   `).join("") || `<tr><td colspan="6">Nenhum lead encontrado.</td></tr>`;
 }
+function eligibleTodayLeads() {
+  return leads.filter(l =>
+    (l.status || "Ativo") === "Ativo" &&
+    !["Venda realizada", "Perdido"].includes(l.stage)
+  );
+}
 
+function renderTodayLeads() {
+  const list = eligibleTodayLeads();
+  const container = $("todayLeads");
+  const count = $("todayLeadCount");
+  const button = $("nextTodayLeads");
+
+  if (!list.length) {
+    container.innerHTML = "<p>Nenhum lead disponível para contato.</p>";
+    count.textContent = "Nenhum lead disponível";
+    button.disabled = true;
+    return;
+  }
+
+  const totalBatches = Math.ceil(list.length / 30);
+
+  todayBatch = todayBatch % totalBatches;
+
+  const start = todayBatch * 30;
+  const batch = list.slice(start, start + 30);
+
+  count.textContent =
+    `Exibindo ${start + 1}–${start + batch.length} de ${list.length} leads`;
+
+  container.innerHTML = batch.map(l => `
+    <article class="task-item">
+      <div>
+        <strong>${esc(l.name)}</strong>
+        <p>${esc(l.phone || "Sem telefone")} · ${esc(l.project || "Sem empreendimento")}</p>
+        <small>${esc(l.stage || "Novo")} · Prioridade ${esc(l.priority || "Média")}</small>
+      </div>
+
+      <div class="actions">
+        <button class="secondary" onclick="contactLead('${l.id}')">
+          Registrar contato
+        </button>
+        <button onclick="openWA('${esc(l.phone || "")}')">
+          WhatsApp
+        </button>
+      </div>
+    </article>
+  `).join("");
+
+  button.disabled = false;
+}
 function render() {
+  function renderFunnel() {
+  const stages = [
+    "Novo",
+    "Primeiro contato",
+    "Em atendimento",
+    "Qualificado",
+    "Análise de crédito",
+    "Visita",
+    "Proposta",
+    "Venda realizada"
+  ];
+
+  const total = leads.length;
+  const sales = leads.filter(l => l.stage === "Venda realizada").length;
+  const rate = total ? ((sales / total) * 100).toFixed(1) : 0;
+
+  $("funnelTotal").textContent = total;
+  $("funnelSales").textContent = sales;
+  $("funnelRate").textContent = rate + "%";
+
+  $("funnelStages").innerHTML = stages.map((stage, index) => {
+    const count = leads.filter(l => l.stage === stage).length;
+    const width = 100 - (index * 9);
+
+    return `
+      <div class="funnel-stage" style="width:${width}%">
+        <div class="funnel-stage-info">
+          <strong>${esc(stage.toUpperCase())}</strong>
+          <small>${total ? ((count / total) * 100).toFixed(1) : 0}% da carteira</small>
+        </div>
+        <div class="funnel-stage-count">${count}</div>
+      </div>
+    `;
+  }).join("");
+}
   const p = pending();
   const date = today();
 
@@ -84,10 +196,11 @@ function render() {
     ordered.slice(0, 5).map(taskCard).join("") ||
     "<p>Nenhum retorno pendente.</p>";
 
-  $("todayTasks").innerHTML =
-    ordered.filter(t => t.due_date <= date).map(taskCard).join("") ||
-    "<p>Nenhum contato programado para hoje.</p>";
-
+ $("todayTasks").innerHTML =
+  ordered.filter(t => t.due_date <= date).map(taskCard).join("") ||
+  "<p>Nenhum contato programado para hoje.</p>";
+renderTodayLeads();
+renderFunnel();
   $("agendaTasks").innerHTML =
     [...tasks].sort((a, b) =>
       a.due_date.localeCompare(b.due_date)
@@ -188,6 +301,15 @@ function openWA(p) {
   window.open(wa(p), "_blank", "noopener");
 }
 $("search").oninput = renderLeads;
+$("nextTodayLeads").onclick = () => {
+  const totalBatches = Math.ceil(eligibleTodayLeads().length / 30);
+
+  if (!totalBatches) return;
+
+  todayBatch = (todayBatch + 1) % totalBatches;
+
+  renderTodayLeads();
+};
 function modal(id, on) { $(id).classList.toggle("hidden", !on) }
 function resetLead() { $("leadForm").reset(); $("leadId").value = ""; $("modalTitle").textContent = "Novo lead" }
 $("newLead").onclick = () => { resetLead(); modal("leadModal", true) };
